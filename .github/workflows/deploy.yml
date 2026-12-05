@@ -1,43 +1,10 @@
-=== راهنمای انتشار با آپلود فقط یک فایل ZIP از گوشی ===
-
-نام فایل ZIP را تغییر ندهید:
-Adhkar_Adhan_Website.zip
-
-مهم: GitHub فایل ZIP را خودش Extract نمی‌کند. برای همین فقط یک بار باید فایل Workflow زیر را در GitHub بسازید؛ بعد از آن هر بار فقط ZIP را آپلود می‌کنید و GitHub خودش محتویات را استخراج و منتشر می‌کند.
-
-مرحله ۱ ـ ساخت مخزن
-۱. در GitHub یک Repository بسازید (ترجیحاً Public).
-۲. شاخه اصلی مخزن را main نگه دارید.
-
-مرحله ۲ ـ ساخت فایل Workflow (فقط یک بار)
-۱. در صفحه مخزن روی Add file و سپس Create new file بزنید.
-۲. نام فایل را دقیقاً این‌طور وارد کنید:
-.github/workflows/deploy.yml
-۳. متن کامل Workflow که در ادامه همین فایل آمده را در ویرایشگر کپی کنید.
-۴. روی Commit changes بزنید.
-۵. اگر اجرای اول به علت نبود ZIP رد یا Skip شد، طبیعی است.
-
-مرحله ۳ ـ آپلود تنها فایل ZIP
-۱. به صفحه اصلی مخزن برگردید.
-۲. Add file > Upload files را بزنید.
-۳. فقط فایل Adhkar_Adhan_Website.zip را از گوشی انتخاب کنید.
-۴. Commit changes را بزنید.
-۵. از تب Actions اجرای Deploy Adhkar Adhan PWA را بررسی کنید.
-
-مرحله ۴ ـ تنظیم Pages
-در Settings > Pages، گزینه Build and deployment و سپس Source را روی GitHub Actions قرار دهید.
-پس از موفقیت Workflow، لینک سایت در Settings > Pages نمایش داده می‌شود. آن را با HTTPS باز کنید.
-
-نکته: برای به‌روزرسانی برنامه در آینده فقط ZIP جدید را با همین نام جایگزین و Commit کنید.
-برای استفاده آفلاین، برنامه باید ابتدا یک بار با اینترنت کامل بارگذاری شود. پخش اذان هنگام بسته بودن کامل مرورگر یا محدودیت‌های پس‌زمینه گوشی تضمین‌شده نیست.
-
-================ متن کامل deploy.yml برای کپی ================
 
 name: Deploy Adhkar Adhan PWA
 
 on:
   push:
-    branches: [ main, master ]
+    branches:
+      - main
     paths:
       - 'Adhkar_Adhan_Website.zip'
       - '.github/workflows/deploy.yml'
@@ -54,9 +21,6 @@ concurrency:
 
 jobs:
   deploy:
-    # The first commit (adding this workflow) may happen before the ZIP is uploaded.
-    # Skip that run; uploading the ZIP will trigger the next run.
-    if: ${{ hashFiles('Adhkar_Adhan_Website.zip') != '' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -65,7 +29,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare site folder
+      - name: Extract website ZIP
         run: |
           mkdir -p dist
           unzip -q Adhkar_Adhan_Website.zip -d dist
@@ -79,7 +43,7 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
