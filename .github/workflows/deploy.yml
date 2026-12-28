@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'Adhkar_Adhan_Website.zip'
+      - 'Adhkar_Adhan_Website-1.zip'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
@@ -33,9 +33,9 @@ jobs:
 
       - name: Prepare site folder
         run: |
-          test -f Adhkar_Adhan_Website.zip
+          test -f Adhkar_Adhan_Website-1.zip
           mkdir -p dist
-          unzip -q Adhkar_Adhan_Website.zip -d dist
+          unzip -q Adhkar_Adhan_Website-1.zip -d dist
           test -f dist/index.html
           test -f dist/manifest.webmanifest
           test -f dist/sw.js
