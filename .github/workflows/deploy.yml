@@ -27,6 +27,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: platform-tools
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -34,13 +37,19 @@ jobs:
           gradle-version: '8.2'
 
       - name: Extract project
+        shell: bash
         run: |
           unzip -q Adhkar_Adhan_Updated_Fixed.zip -d source
-          PROJECT_DIR=$(find source -name settings.gradle -printf '%h\n' | head -1)
+
+          PROJECT_DIR=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -1)
+
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Android project not found"
+            echo "ERROR: Android project not found"
+            find source -maxdepth 4 -type f | head -100
             exit 1
           fi
+
+          echo "Android project found: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build APK
@@ -50,15 +59,17 @@ jobs:
 
       - name: Verify APK
         run: |
+          echo "Checking APK files..."
+
+          find "$PROJECT_DIR" -type f -name "*.apk" -print
+
           test -f "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-          find "$PROJECT_DIR/app/build/outputs/apk/release" -name "*.apk" -print -quit | grep .
 
       - name: Upload APK files
         uses: actions/upload-artifact@v4
         with:
           name: Adhkar-Android-APKs
           path: |
-            ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
-            ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/*.apk
+            ${{ env.PROJECT_DIR }}/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 30
