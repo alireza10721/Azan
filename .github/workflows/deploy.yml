@@ -1,88 +1,66 @@
-I have uploaded an Android Studio project ZIP file named "Adhkar_Adhan_Updated_Fixed.zip".
+name: Build Android APK
 
-Your task is to prepare, fix, and build this project into a fully installable Android APK file.
+on:
+push:
+branches:
+- main
+workflow_dispatch:
 
-IMPORTANT REQUIREMENTS:
+permissions:
+contents: read
 
-1. Extract the ZIP file and use the existing Android project structure. The actual Android project is inside the "project" directory.
+jobs:
+build:
+name: Build Adhkar Android APK
+runs-on: ubuntu-latest
 
-2. Preserve all existing application features, Java source files, HTML files, JavaScript files, audio files, images, prayer time functionality, Adhan notifications, and settings. Do not remove or rewrite existing functionality unnecessarily.
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-3. Fix all Gradle configuration errors, Java compilation errors, Android manifest errors, resource errors, and build configuration problems that prevent APK generation.
+  - name: Set up Java 17
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-4. Use the existing Android Gradle Plugin version 8.2.2 and Java 17 configuration unless a compatibility issue requires a safe correction.
+  - name: Set up Android SDK
+    uses: android-actions/setup-android@v3
 
-5. Generate both APK build variants:
-   
-   - Debug APK
-   - Release APK
+  - name: Set up Gradle 8.2
+    uses: gradle/actions/setup-gradle@v4
+    with:
+      gradle-version: '8.2'
 
-6. Make sure the final APK files are generated and available as downloadable GitHub Actions artifacts.
+  - name: Extract Android project
+    run: |
+      unzip -q Adhkar_Adhan_Updated_Fixed.zip -d _android_source
+      test -f _android_source/project/app/build.gradle
+      test -f _android_source/project/settings.gradle
 
-7. Create or fix a GitHub Actions workflow at:
+  - name: Build APK files
+    run: |
+      cd _android_source/project
+      gradle clean
+      gradle assembleDebug assembleRelease
 
-".github/workflows/android.yml"
+  - name: Verify APK files
+    run: |
+      test -f _android_source/project/app/build/outputs/apk/debug/app-debug.apk
+      test -f _android_source/project/app/build/outputs/apk/release/app-release-unsigned.apk
 
-The workflow must:
+  - name: Upload Debug APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Adhkar-Debug-APK
+      path: _android_source/project/app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
+      retention-days: 30
 
-- Run automatically when code is pushed.
-- Also support manual execution using workflow_dispatch.
-- Set up JDK 17.
-- Set up Android SDK.
-- Give Gradle wrapper executable permission.
-- Run Gradle clean.
-- Build the debug APK.
-- Build the release APK.
-- Upload both APK files as GitHub Actions artifacts.
-- Fail clearly if compilation or APK generation fails.
-
-8. APPLICATION ICON — VERY IMPORTANT:
-
-The installed Android application must display its own application icon, not the default Android icon.
-
-Use the existing application icon resources included in the ZIP:
-
-"project/app/src/main/res/mipmap-mdpi/ic_launcher.png"
-
-"project/app/src/main/res/mipmap-hdpi/ic_launcher.png"
-
-"project/app/src/main/res/mipmap-xhdpi/ic_launcher.png"
-
-"project/app/src/main/res/mipmap-xxhdpi/ic_launcher.png"
-
-"project/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
-
-Also preserve the corresponding "ic_launcher_round.png" files.
-
-Ensure that:
-
-- AndroidManifest.xml correctly references "@mipmap/ic_launcher".
-- The round icon references "@mipmap/ic_launcher_round".
-- The application icon appears correctly in the Android launcher after installation.
-- The application icon is also used in Android app information and installation screens wherever Android supports it.
-- Do not replace the existing icon with a generic icon.
-- Do not use the website favicon as a replacement for the Android launcher icon.
-
-9. Keep the application name in Persian:
-
-"شمارنده ذکر و اذان‌گو"
-
-10. Set the application ID to:
-
-"com.moazen.adhkar"
-
-11. Ensure that the APK can be installed on modern Android devices, including Android 14 and newer, while maintaining compatibility with the existing minimum SDK.
-
-12. Do not make unnecessary changes to the application's appearance or functionality.
-
-13. Before finishing, verify that the APK files actually exist in the expected build directories.
-
-EXPECTED OUTPUT:
-
-"app/build/outputs/apk/debug/app-debug.apk"
-
-"app/build/outputs/apk/release/app-release.apk"
-
-Finally, provide both APK files as downloadable GitHub Actions artifacts.
-
-Do not just modify the source code. The main objective is to successfully compile the project and generate real, installable APK files.
+  - name: Upload Release APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: Adhkar-Release-APK
+      path: _android_source/project/app/build/outputs/apk/release/app-release-unsigned.apk
+      if-no-files-found: error
+      retention-days: 30
